@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQL Performance Optimization Assistant · Kafy Bank</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --color-bg: #EEF2F1;
+    --color-surface: #FFFFFF;
+    --color-ink: #1B2422;
+    --color-ink-soft: #55696A;
+    --color-ink-faint: #8A9997;
+    --color-border: #D7DEDC;
+    --color-teal: #0F6E66;
+    --color-teal-dark: #0B534D;
+    --color-teal-wash: #E4F2F0;
+    --color-rust: #9C3B26;
+    --color-rust-wash: #F6E7E3;
+    --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
+    --radius: 6px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 0 0 80px;
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+  }
+
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* Hero */
+  .hero {
+    background: var(--color-ink);
+    padding: 60px 24px 52px;
+    margin-bottom: 40px;
+  }
+  .hero-inner {
+    max-width: 680px;
+    margin: 0 auto;
+    text-align: center;
+  }
+  .badges {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 26px;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    padding: 5px 12px;
+    border-radius: 999px;
+  }
+  .badge--primary {
+    background: rgba(15, 110, 102, 0.22);
+    border: 1px solid var(--color-teal);
+    color: #8FE0D4;
+  }
+  .badge--secondary {
+    background: #2d2d2d;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #B9C4C2;
+  }
+  .brand-mark { color: #8FE0D4; font-size: 10px; }
+  .brand-mark1 { color: #808080; font-size: 10px; }
+
+  h1 {
+    font-size: 44px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    margin: 0 0 14px;
+    color: #FFFFFF;
+  }
+
+  .subcopy {
+    font-size: 16px;
+    color: #B9C4C2;
+    max-width: 46ch;
+    margin: 0 auto;
+  }
+
+  /* Pipeline */
+  .pipeline {
+    display: flex;
+    align-items: center;
+    margin: 0 0 32px;
+  }
+  .pipeline .step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .pipeline .dot {
+    width: 27px;
+    height: 27px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-weight: 600;
+    border: 2px solid var(--color-border);
+    color: var(--color-ink-faint);
+    background: var(--color-surface);
+    flex-shrink: 0;
+  }
+  .pipeline .label {
+    font-size: 13px;
+    color: var(--color-ink-faint);
+    white-space: nowrap;
+  }
+  .pipeline .connector {
+    flex: 1;
+    height: 2px;
+    background: var(--color-border);
+    margin: 0 10px;
+    min-width: 16px;
+  }
+  .pipeline .connector.done { background: var(--color-teal); }
+  .pipeline .step.active .dot { border-color: var(--color-teal); color: var(--color-teal); }
+  .pipeline .step.active .label { color: var(--color-ink); }
+  .pipeline .step.done .dot { background: var(--color-teal); border-color: var(--color-teal); color: #fff; }
+  .pipeline .step.done .label { color: var(--color-ink); }
+  .pipeline .step.error .dot { background: var(--color-rust); border-color: var(--color-rust); color: #fff; }
+  .pipeline .step.error .label { color: var(--color-rust); }
+
+  /* Cards */
+  .card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .card--form { border-top: 5px solid var(--color-bg); }
+  .card--output { border-left: 4px solid var(--color-border); }
+  .card--error { border-left: 4px solid var(--color-rust); background: var(--color-rust-wash); }
+
+  label {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-ink);
+    margin-bottom: 10px;
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 180px;
+    resize: vertical;
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--color-ink);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: 14px;
+  }
+  textarea::placeholder { color: var(--color-ink-faint); }
+
+  .form-footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 20px;
+  }
+
+  button {
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--color-teal);
+    border: none;
+    border-radius: var(--radius);
+    padding: 13px 30px;
+    cursor: pointer;
+  }
+  button:hover { background: var(--color-teal-dark); }
+  button:disabled { background: var(--color-ink-faint); cursor: not-allowed; }
+
+  :focus-visible {
+    outline: 2px solid var(--color-teal);
+    outline-offset: 2px;
+  }
+
+  .status {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+    color: var(--color-ink-soft);
+  }
+  .status.is-visible { display: flex; }
+
+  .spinner {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    border: 2px solid var(--color-border);
+    border-top-color: var(--color-teal);
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .spinner { animation: none; border-top-color: var(--color-border); }
+  }
+
+  .section-label {
+    font-size: 13px;
+    color: var(--color-ink-faint);
+    margin: 0 0 12px;
+  }
+
+  h3 {
+    font-size: 15px;
+    font-weight: 700;
+    margin: 0 0 12px;
+    color: var(--color-ink);
+  }
+  .card h2 {
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0 0 8px;
+  }
+  .card--error h2 { color: var(--color-rust); }
+
+  pre {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.6;
+    background: var(--color-teal-wash);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: 14px;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: var(--color-ink);
+  }
+  .card--error pre { background: transparent; border: none; padding: 0; }
+
+  p.error-text {
+    font-size: 14px;
+    color: var(--color-ink);
+    margin: 0;
+  }
+
+  footer.note {
+    font-size: 12.5px;
+    color: var(--color-ink-faint);
+    text-align: center;
+    margin-top: 40px;
+  }
+
+  @media (max-width: 480px) {
+    body { padding: 0 0 60px; }
+    .page { padding: 0 16px; }
+    .hero { padding: 40px 16px 34px; }
+    h1 { font-size: 28px; }
+    .pipeline .label { display: none; }
+    .card { padding: 18px; }
+  }
+</style>
+</head>
+
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="badges">
+      <span class="badge badge--primary"><span class="brand-mark">&#9670;</span>kafy_bank</span>
+      <span class="badge badge--secondary"><span class="brand-mark1">&#9670;</span> tpc-h</span>
+    </div>
+    <h1>SQL Performance Optimization Assistant</h1>
+    <p class="subcopy">Paste a query to get a rule-based diagnosis and an LLM-backed tuning recommendation.</p>
+  </div>
+</div>
+
+<div class="page">
+
+  {% set step1_class = 'error' if error else ('done' if result else 'active') %}
+  {% set step2_class = 'done' if result and result.success else ('error' if result and not result.success else '') %}
+  {% set step3_class = 'done' if result and result.success and result.recommendation_available else ('error' if result and result.success and not result.recommendation_available else '') %}
+  {% set c1_done = true if result or error else false %}
+  {% set c2_done = true if result and result.success else false %}
+
+  <div class="pipeline">
+    <div class="step {{ step1_class }}">
+      <span class="dot">1</span><span class="label">Query</span>
+    </div>
+    <span class="connector {{ 'done' if c1_done else '' }}"></span>
+    <div class="step {{ step2_class }}">
+      <span class="dot">2</span><span class="label">Diagnosis</span>
+    </div>
+    <span class="connector {{ 'done' if c2_done else '' }}"></span>
+    <div class="step {{ step3_class }}">
+      <span class="dot">3</span><span class="label">Recommendation</span>
+    </div>
+  </div>
+
+  <div class="card card--form" style="border-radius: 12px;">
+    <form method="POST" id="query-form">
+      <label for="query">SQL query</label>
+      <textarea
+        id="query"
+        name="query"
+        placeholder="Enter your MySQL query here..."
+      >{{ request.form.get('query', '') }}</textarea>
+
+      <div class="form-footer">
+        <span class="status" id="status">
+          <span class="spinner"></span>
+          Analyzing query&hellip;
+        </span>
+        <button type="submit" id="submit-btn">Analyze query</button>
+      </div>
+    </form>
+  </div>
+
+  {% if error %}
+    <div class="card card--error">
+      <h2>Couldn't analyze query</h2>
+      <p class="error-text">{{ error }}</p>
+    </div>
+  {% endif %}
+
+  {% if result %}
+
+    <p class="section-label">Results</p>
+
+    {% if result.success %}
+
+      <div class="card card--output">
+        <h3>Query</h3>
+        <pre>{{ result.query }}</pre>
+      </div>
+
+      <div class="card card--output">
+        <h3>Rule-based diagnosis</h3>
+        <pre>{{ result.diagnosis }}</pre>
+      </div>
+
+      {% if result.recommendation_available %}
+        <div class="card card--output">
+          <h3>LLM recommendation</h3>
+          <pre>{{ result.recommendation }}</pre>
+        </div>
+      {% else %}
+        <div class="card card--error">
+          <h2>Recommendation unavailable</h2>
+          <p class="error-text">{{ result.recommendation_error }}</p>
+        </div>
+      {% endif %}
+
+    {% else %}
+
+      <div class="card card--error">
+        <h2>Query couldn't run</h2>
+        <p class="error-text">{{ result.error }}</p>
+      </div>
+
+    {% endif %}
+
+  {% endif %}
+
+  <footer class="note">Rule-based diagnosis runs locally &mdash; the LLM recommendation can take a few seconds.</footer>
+
+</div>
+
+<script>
+  const form = document.getElementById('query-form');
+  const status = document.getElementById('status');
+  const btn = document.getElementById('submit-btn');
+
+  form.addEventListener('submit', function () {
+    status.classList.add('is-visible');
+    btn.disabled = true;
+    btn.textContent = 'Analyzing...';
+  });
+</script>
+</body>
+</html>
