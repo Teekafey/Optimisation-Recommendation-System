@@ -28,12 +28,23 @@ if connection.is_connected():
 
 query = """
 SELECT
-    o_orderkey,
-    o_custkey,
-    o_orderdate,
-    o_totalprice
-FROM missing_index_test
-WHERE o_orderdate > '1995-03-06';
+    SUM(l_extendedprice) / 7.0 AS avg_yearly
+FROM
+    lineitem,
+    part
+WHERE
+    p_partkey = l_partkey
+    AND p_brand = 'Brand#15'
+    AND p_container = 'MED PACK'
+    AND l_quantity < (
+        SELECT
+            0.2 * AVG(l_quantity)
+        FROM
+            lineitem
+        WHERE
+            l_partkey = p_partkey
+    )
+LIMIT 10;
 """
 
 validation = validate_query(query)

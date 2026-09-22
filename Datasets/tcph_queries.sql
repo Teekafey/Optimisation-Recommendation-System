@@ -1,6 +1,6 @@
 USE tpch;
 
--- Q1
+-- TPCH Query 1
 EXPLAIN ANALYZE
 SELECT
     l_returnflag,
@@ -24,6 +24,7 @@ ORDER BY
     l_returnflag,
     l_linestatus;
 
+-- Modified Query
 EXPLAIN ANALYZE
 SELECT
     o_orderkey,
@@ -34,8 +35,8 @@ FROM orders
 WHERE o_orderdate = '1995-03-06';
 
 
--- Q3
-EXPLAIN analyze
+-- TPCH Query 3
+EXPLAIN ANALYZE
 SELECT
     l_orderkey,
     SUM(l_extendedprice * (1 - l_discount)) AS revenue,
@@ -60,7 +61,10 @@ ORDER BY
     o_orderdate
 LIMIT 10;
 
--- Altered query to construct an unnecessary-column-selection test case
+/* Altered query to construct an 
+unnecessary-column-selection test case
+*/
+EXPLAIN ANALYZE
 SELECT
     *
 FROM
@@ -75,7 +79,7 @@ WHERE
     AND l_shipdate > '1995-03-06'
 LIMIT 10;
 
--- Q6
+-- TPCH Query 6
 EXPLAIN ANALYZE
 SELECT
     SUM(l_extendedprice * l_discount) AS revenue
@@ -88,7 +92,7 @@ WHERE
     AND l_quantity < 25;
 
 
--- Q17
+-- TPCH Query 17
 EXPLAIN ANALYZE
 SELECT
     SUM(l_extendedprice) / 7.0 AS avg_yearly
@@ -106,25 +110,7 @@ WHERE
             lineitem
         WHERE
             l_partkey = p_partkey
-    );
+    )
+LIMIT 10;
 
 
--- Missing Index
--- Q1 index drop test
-CREATE TABLE missing_index_test LIKE orders;
-
--- Load threshold_test table
-INSERT INTO missing_index_test SELECT * FROM orders;
-
-CREATE INDEX idx_orders_orderdate
-ON missing_index_test(o_orderdate);
-
-SELECT
-    o_orderkey,
-    o_custkey,
-    o_totalprice,
-    o_orderdate
-FROM orders
-WHERE o_orderdate > '1995-03-06';
-
-DROP TABLE missing_index_test;

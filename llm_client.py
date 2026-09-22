@@ -10,7 +10,7 @@ from groq import Groq
 
 MODEL = "openai/gpt-oss-120b"
 TEMPERATURE = 0.2
-MAX_TOKENS = 500 
+MAX_TOKENS = 1000 
 TIMEOUT_SECONDS = 10
 MAX_RETRIES = 1
 
@@ -100,7 +100,7 @@ For each finding:
 2. Explain why the evidence indicates this issue.
 3. Provide a specific optimization recommendation.
 4. Provide an example of an improved SQL query or index statement
-   where appropriate.
+   where appropriate. 
 5. Do not recommend changes unrelated to the identified findings.
 
 Return ONLY valid JSON using this structure:

@@ -1,6 +1,10 @@
-use kafy_bank;
-
--- UT01
+USE kafy_bank;
+/*
+------ UT01 -------
+-- MISSING_INDEX --
+-------------------
+*/
+EXPLAIN ANALYZE
 SELECT customer_id, first_name, last_name
 FROM customers
 WHERE customer_id IN (
@@ -9,7 +13,12 @@ WHERE customer_id IN (
     WHERE balance > 100000
 );
 
--- UT02
+/*
+------ UT02 -------
+-- MISSING_INDEX --
+--- (Exception) ---
+-------------------
+*/
 CREATE TABLE test_small_index (
     id INT PRIMARY KEY,
     value INT,
@@ -32,7 +41,12 @@ WHERE value > 5;
 -- Drop the table 
 DROP TABLE test_small_index;
 
--- UT03
+/*
+------ UT03 -------
+-- MISSING_INDEX --
+--- (Boundary) ----
+-------------------
+*/
 CREATE TABLE test_boundary_index (
     id INT PRIMARY KEY,
     value INT,
@@ -62,34 +76,60 @@ WHERE value = 1;
 -- Drop the table 
 DROP TABLE test_boundary_index;
 
--- UT04
+/*
+-------- UT04 -------
+-- FULL_TABLE_SCAN --
+---------------------
+*/
+EXPLAIN ANALYZE
 SELECT *
 FROM transactions
 WHERE transaction_date = '2024-05-01'
   AND amount = 999999.99;
   
--- UT05
+/*
+------- UT05 --------
+-- FULL_TABLE_SCAN --
+---- (Exception) ----
+---------------------
+*/
 SELECT *
 FROM transactions
 WHERE amount = 999999.99;
 
--- UT06
+/*
+------- UT06 --------
+-- FULL_TABLE_SCAN --
+---- (Boundary) -----
+---------------------
+*/
 SELECT *
 FROM transactions
 WHERE transaction_date = '2024-05-01'
   AND amount < 10000;
   
--- UT07 
+/*
+-------- UT07 --------
+-- INEFFICIENT_JOIN --
+----------------------
+*/ 
+EXPLAIN ANALYZE
 SELECT c.customer_id, a.account_id
 FROM customers c
 JOIN accounts a
     ON a.balance > 10000;
     
+EXPLAIN ANALYZE
 SELECT COUNT(*)
 FROM transactions t1
 CROSS JOIN transactions t2;
     
--- UT08
+/*
+-------- UT08 --------
+-- INEFFICIENT_JOIN --
+---- (Exception) -----
+----------------------
+*/ 
 SELECT 
     c.first_name,
     c.last_name,
@@ -100,7 +140,12 @@ JOIN accounts a
     ON c.customer_id = a.customer_id
 WHERE c.customer_id = 1000;
 
--- UT09
+/*
+-------- UT09 --------
+-- INEFFICIENT_JOIN --
+---- (Boundary) ------
+----------------------
+*/ 
 /*
 boundary_node = {
     "table_name": "transactions",
@@ -120,7 +165,13 @@ result = rule_inefficient_join(
 print(result)
 */
 
--- UT10
+/*
+---------- UT10 ----------
+-- UNNECESSARY_SUBQUERY --
+------ (Detection) -------
+--------------------------
+*/ 
+EXPLAIN ANALYZE
 SELECT *
 FROM transactions
 WHERE account_id = (
@@ -129,6 +180,7 @@ WHERE account_id = (
 );
 
 -- Fires multiple rules as well
+EXPLAIN ANALYZE
 SELECT *
 FROM customers c
 WHERE EXISTS (
@@ -138,7 +190,13 @@ WHERE EXISTS (
       AND a.balance > 100000
 );
 
--- UT11
+/*
+---------- UT11 ----------
+-- UNNECESSARY_SUBQUERY --
+------ (Exception) -------
+--------------------------
+*/ 
+EXPLAIN ANALYZE
 SELECT first_name
 FROM customers
 WHERE customer_id IN (
@@ -146,22 +204,42 @@ WHERE customer_id IN (
     FROM customers
 );
 
--- UT12
+/*
+---------- UT12 ----------
+-- UNNECESSARY_COLUMNS ---
+------ (Detection) -------
+--------------------------
+*/ 
 SELECT *
 FROM transactions
 limit 20;
 
--- UT13
+/*
+---------- UT12 ----------
+-- UNNECESSARY_COLUMNS ---
+------ (Exception) -------
+--------------------------
+*/ 
 SELECT *
 FROM branches;
 
 
--- SS01
+/*
+---------- SS01 ----------
+----- DDL STATEMENT ------
+------- (Rejected) -------
+--------------------------
+*/ 
 CREATE TABLE test_security (
     id INT
 );
 
--- SS02
+/*
+----------- SS02 -------------
+-- Non-SELECT DML STATEMENT --
+-------- (Rejected) ----------
+------------------------------
+*/ 
 INSERT INTO customers VALUES (...);
 
 UPDATE customers
@@ -171,11 +249,21 @@ WHERE customer_id = 1;
 DELETE FROM customers
 WHERE customer_id = 1;
 
--- SS03
+/*
+--------- SS03 ---------
+-- Multiple STATEMENT --
+------ (Rejected) ------
+------------------------
+*/ 
 SELECT 1;
 DROP TABLE test_security;
 
--- SS04
+/*
+--------- SS04 ---------
+------- COMMENTS -------
+------- (Parsed) ------
+------------------------
+*/
 SELECT *
 FROM customers
 -- DROP TABLE branches;
@@ -186,7 +274,12 @@ SELECT *
 FROM customers
 WHERE customer_id = 1;
 
--- SS05
+/*
+--------- SS05 ---------
+------- INJECTION ------
+---- (NOT EXECUTED) ----
+------------------------
+*/
 SELECT *
 FROM customers
 WHERE first_name = '' OR '1'='1';
@@ -195,5 +288,11 @@ SELECT *
 FROM customers
 WHERE first_name = Treasure;
 
--- SS06
-SET SESSION MAX_EXECUTION_TIME = 5000;
+/*
+--------- SS06 ---------
+- ---- LONG QUERY ------
+---- (NOT EXECUTED) ----
+------------------------
+*/SET SESSION MAX_EXECUTION_TIME = 5000;
+
+
