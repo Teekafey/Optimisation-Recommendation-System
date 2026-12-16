@@ -89,7 +89,7 @@ plan_nodes = extract_plan_nodes(
     query,
     connection,
     cursor,
-    "tpch"
+    "kafy_bank"
 )
 
 for node in plan_nodes:

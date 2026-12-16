@@ -8,7 +8,7 @@ def get_connection():
         port=3307,
         user="root",
         password="Forward88#",
-        database="tpch"
+        database="kafy_bank"
     )
 
     return connection

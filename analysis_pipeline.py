@@ -10,7 +10,7 @@ from query_validator import (validate_query, execute_with_timeout)
 from llm_client import (generate_recommendation, build_prompt)
 from response_validator import (validate_llm_response, format_llm_response)
 
-DATABASE_NAME = "tpch"  
+DATABASE_NAME = "kafy_bank"  
 QUERY_TIMEOUT_SECONDS = 5
 
 
